@@ -72,6 +72,7 @@
   - `chart_of_accounts.py`: tokenização limpa via regex (`_extrair_tokens`) ignorando vírgulas e pontuação residual.
   - `prompts.py`: instrução mais objetiva pedindo uma única palavra-chave simples em `termo`.
   - `tests/test_ledger.py`: adicionados 2 testes de regressão reproduzindo exatamente as duas entradas reais que falharam.
+  - `AGENTS.md`: regras enxutas na raiz do workspace para manter contexto e convenções automaticamente em novas conversas.
 
 ### Como validar a `v0.2`
 ```powershell
