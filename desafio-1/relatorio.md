@@ -8,7 +8,7 @@
 
 - **Nome:** Gabriel Brognoli
 - **E-mail de inscrição:** gbrognoli53@gmail.com
-- **Repositório GitHub:** *(preencher após criar o repositório público)*
+- **Repositório GitHub:** https://github.com/gbrognoli/accounting-agent
 - **Commit / Tag entregue:** `v0.4` *(preencher ao finalizar o Ciclo 1)*
 
 ---
