@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from accounting_agent.agents.planner import PlanoExecucao
 from accounting_agent.tools.ledger import LancamentoContabil
 
 AcaoAgente = Literal["consultar_plano_de_contas", "registrar_lancamento", "finalizar"]
@@ -65,6 +66,7 @@ class Estado:
     status: StatusAgente = "em_andamento"
     motivo_parada: str | None = None
     erros_seguidos: int = 0
+    plano: PlanoExecucao | None = None
     lancamento: LancamentoContabil | None = None
 
     # Observabilidade e orçamento (Desafio Extra da Aula 2)

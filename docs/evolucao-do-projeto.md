@@ -88,6 +88,21 @@ uv run python scripts/aula02_agent_loop.py --modo llm --tier fast --operacao A
 
 ---
 
+## Etapa Intermediária — Planejamento Explícito Estruturado (`agents/planner.py`)
+
+### Conceitos aplicados
+- **Requisito 2 do Desafio do Ciclo 1:** gerar explicitamente um plano em forma de lista ordenada antes de agir e registrá-lo no log.
+- **Arquitetura híbrida na prática (`smart` planeja, `fast` executa):** permite usar Anthropic Claude (`tier="smart"`) para gerar o plano coerente e OpenRouter (`tier="fast"`) para executar o loop de ferramentas economizando tokens.
+- **Validação determinística do plano (`validar_plano`):** o modelo propõe `PlanoExecucao` (Pydantic), e o código garante que existe consulta ao plano de contas **antes** do registro do lançamento; se o plano falhar ou for incoerente, o agente encerra com `motivo_parada="falha_no_planejamento"` sem travar nem inventar resultado.
+
+### Arquivos criados e alterados
+- `src/accounting_agent/agents/planner.py` — `EtapaPlano`, `PlanoExecucao`, `PROMPT_PLANNER`, `validar_plano`, `criar_planejador_llm`, `formatar_plano_para_log` e `formatar_plano_para_contexto`.
+- `src/accounting_agent/agents/state.py`, `prompts.py`, `loop.py` e `__init__.py` — integração do `plano` no `Estado`, projeção no contexto do executor e geração/log antes da Volta 1.
+- `scripts/aula02_agent_loop.py` — novas flags `--com-plano` e `--tier-planner smart|fast`.
+- `tests/test_planner.py` — 7 testes unitários offline cobrindo plano válido, rejeição de plano invertido/incompleto, formatação de log e integração com o loop.
+
+---
+
 ## Próximas Evoluções Planejadas (Aulas 03 e 04 → `v0.4`)
 
 1. **`v0.3` (Aula 03 — Tools & Function Calling):**

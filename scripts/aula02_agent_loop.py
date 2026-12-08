@@ -15,7 +15,13 @@ from __future__ import annotations
 
 import argparse
 
-from accounting_agent.agents import Decisao, Estado, criar_decisor_llm, executar_agente
+from accounting_agent.agents import (
+    Decisao,
+    Estado,
+    criar_decisor_llm,
+    criar_planejador_llm,
+    executar_agente,
+)
 from accounting_agent.config import load_settings
 from accounting_agent.llm import get_llm
 
@@ -156,13 +162,27 @@ def rodar_cenarios_offline() -> None:
     print(f"\nResultado: {ok}/{len(cenarios) + 1} cenários corretos.")
 
 
-def rodar_com_llm(tier: str, operacao: str) -> None:
-    """Executa o AccountingAgent 0.2 com um LLM real (OpenRouter ou Anthropic)."""
+def rodar_com_llm(
+    tier: str,
+    operacao: str,
+    com_plano: bool = False,
+    tier_planner: str | None = None,
+) -> None:
+    """Executa o AccountingAgent com LLM real (opcionalmente com Planner antes do loop)."""
     cfg = load_settings()
     texto_operacao = OPERACOES_DESAFIO_1.get(operacao.upper(), operacao)
     modelo = cfg.openrouter_model if tier == "fast" else cfg.anthropic_model
 
-    print(f"=== AccountingAgent 0.2 — Execução Real (tier={tier}, modelo={modelo}) ===")
+    planejador = None
+    if com_plano:
+        t_plan = tier_planner or "smart"
+        modelo_plan = cfg.openrouter_model if t_plan == "fast" else cfg.anthropic_model
+        print(f"=== AccountingAgent — Planner ({t_plan}: {modelo_plan}) + Executor ({tier}: {modelo}) ===")
+        llm_planner = get_llm(tier=t_plan, settings=cfg)  # type: ignore[arg-type]
+        planejador = criar_planejador_llm(llm_planner)
+    else:
+        print(f"=== AccountingAgent 0.2 — Execução Real (tier={tier}, modelo={modelo}) ===")
+
     print(f"Operação: {texto_operacao}\n")
 
     llm = get_llm(tier=tier, settings=cfg)  # type: ignore[arg-type]
@@ -170,6 +190,7 @@ def rodar_com_llm(tier: str, operacao: str) -> None:
     executar_agente(
         texto_operacao,
         decisor,
+        planejador=planejador,
         max_iteracoes=cfg.max_iteracoes,
         max_erros=cfg.max_erros_seguidos,
         limite_aprovacao=cfg.limite_aprovacao,
@@ -190,19 +211,35 @@ def main() -> None:
         "--tier",
         choices=["fast", "smart"],
         default="fast",
-        help="Tier do LLM no .env (usado quando --modo llm).",
+        help="Tier do LLM executor no .env (usado quando --modo llm).",
     )
     parser.add_argument(
         "--operacao",
         default="A",
         help="Letra A, B, C do Desafio 1 ou texto livre da operação contábil.",
     )
+    parser.add_argument(
+        "--com-plano",
+        action="store_true",
+        help="Ativa a etapa de planejamento explícito estruturado antes do Agent Loop.",
+    )
+    parser.add_argument(
+        "--tier-planner",
+        choices=["fast", "smart"],
+        default="smart",
+        help="Tier do LLM usado para gerar o plano quando --com-plano está ativo (padrão: smart).",
+    )
     args = parser.parse_args()
 
     if args.modo == "cenarios":
         rodar_cenarios_offline()
     else:
-        rodar_com_llm(tier=args.tier, operacao=args.operacao)
+        rodar_com_llm(
+            tier=args.tier,
+            operacao=args.operacao,
+            com_plano=args.com_plano,
+            tier_planner=args.tier_planner,
+        )
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from accounting_agent.agents.planner import formatar_plano_para_contexto
 from accounting_agent.agents.state import Estado
 
 # Regra do Desafio do Ciclo 1: o plano de contas NÃO é copiado no prompt.
@@ -39,6 +40,13 @@ def montar_mensagens(estado: Estado) -> list[tuple[str, str]]:
         ("system", PROMPT_BASE),
         ("human", f'Operação contábil informada pelo usuário:\n"""{estado.objetivo}"""'),
     ]
+    if estado.plano is not None:
+        mensagens.append(
+            (
+                "human",
+                f'Plano de execução aprovado antes de agir:\n"""{formatar_plano_para_contexto(estado.plano)}"""',
+            )
+        )
     for decisao, resultado in estado.passos:
         if decisao is not None:
             mensagens.append(("ai", decisao.model_dump_json(exclude_none=True)))

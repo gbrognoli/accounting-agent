@@ -6,6 +6,12 @@ from collections.abc import Callable
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from accounting_agent.agents.planner import (
+    ErroPlanejamento,
+    Planejador,
+    formatar_plano_para_log,
+    validar_plano,
+)
 from accounting_agent.agents.prompts import montar_mensagens
 from accounting_agent.agents.state import Decisao, Estado
 from accounting_agent.tools.chart_of_accounts import (
@@ -116,6 +122,7 @@ def executar_agente(
     objetivo: str,
     decisor: Decisor,
     *,
+    planejador: Planejador | None = None,
     max_iteracoes: int = 6,
     max_erros: int = 2,
     limite_aprovacao: float = 10_000.0,
@@ -126,9 +133,25 @@ def executar_agente(
 ) -> Estado:
     """Executa o Agent Loop completo sob controle determinístico do código.
 
+    Se ``planejador`` for fornecido, gera e valida um plano explícito ANTES da Volta 1.
     Ciclo por volta: Perceber -> Raciocinar -> Agir -> Observar -> Verificar parada.
     """
     estado = Estado(objetivo=objetivo)
+
+    # 0. Planejar antes de agir (quando configurado)
+    if planejador is not None:
+        try:
+            plano_gerado = validar_plano(planejador(estado))
+            estado.plano = plano_gerado
+            if verbose:
+                print(formatar_plano_para_log(plano_gerado))
+                print()
+        except (ErroPlanejamento, Exception) as exc:  # noqa: BLE001 — falha de planejamento encerra limpo
+            estado.registrar(None, f"ERRO DE PLANEJAMENTO: {exc}", erro=True)
+            estado.encerrar("interrompido", "falha_no_planejamento")
+            if verbose:
+                print(f"[Planejamento] ERRO: {exc}")
+
     voltas_seguranca = 0
 
     while estado.status == "em_andamento":
