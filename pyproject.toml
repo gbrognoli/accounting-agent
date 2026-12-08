@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "accounting-agent"
-version = "0.2.0"
+version = "0.3.0"
 description = "AccountingAgent (MeuAssistenteContábil) — Engenharia de Agentes em Produção (I2A2 Brasil)"
 readme = "README.md"
 license = { text = "MIT" }

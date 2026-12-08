@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -68,6 +68,8 @@ class Estado:
     erros_seguidos: int = 0
     plano: PlanoExecucao | None = None
     lancamento: LancamentoContabil | None = None
+    resposta_final: str | None = None
+    chamadas_ferramentas: list[list[dict[str, Any]]] = field(default_factory=list)
 
     # Observabilidade e orçamento (Desafio Extra da Aula 2)
     tokens_entrada: int = 0
@@ -97,7 +99,12 @@ class Estado:
         self.custo_estimado = round(self.custo_estimado + max(0.0, float(custo)), 6)
 
     def repetiu_acao(self) -> bool:
-        """Retorna True se as duas últimas decisões forem idênticas (ignorando pensamento)."""
+        """Retorna True se as duas últimas decisões (v0.2) ou chamadas de tool (v0.3) repetiram."""
+        if len(self.chamadas_ferramentas) >= 2:
+            ultima_fc = self.chamadas_ferramentas[-1]
+            penultima_fc = self.chamadas_ferramentas[-2]
+            if ultima_fc and penultima_fc and ultima_fc == penultima_fc:
+                return True
         if len(self.passos) < 2:
             return False
         ultima, penultima = self.passos[-1][0], self.passos[-2][0]
@@ -106,6 +113,18 @@ class Estado:
         return ultima.model_dump(exclude={"pensamento"}) == penultima.model_dump(
             exclude={"pensamento"}
         )
+
+    def registrar_volta_tools(
+        self,
+        chamadas: list[dict[str, Any]],
+        observacao: str,
+        erro: bool = False,
+    ) -> None:
+        """Registra uma volta do loop de Function Calling (v0.3)."""
+        self.iteracao += 1
+        self.chamadas_ferramentas.append(chamadas)
+        self.passos.append((None, observacao))
+        self.erros_seguidos = self.erros_seguidos + 1 if erro else 0
 
     def encerrar(self, status: StatusAgente, motivo: str) -> None:
         """Marca o estado final do loop com status e motivo auditável."""

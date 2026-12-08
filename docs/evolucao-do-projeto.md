@@ -10,8 +10,8 @@
 | --- | --- | --- | --- |
 | **`v0.1`** | Aula 01 — Fundamentos | Estrutura oficial do projeto, gestão de dependências com `uv`, roteamento híbrido de LLMs (`OpenRouter` + `Anthropic`) e 3 experimentos reais | Concluído |
 | **`v0.2`** | Aula 02 — Agent Loop | Plano de contas via ferramenta, validação determinística de partidas dobradas, `Estado` com observabilidade de tokens e `Agent Loop` com 7 critérios de encerramento | Concluído |
-| **`v0.3`** | Aula 03 — Tools & Function Calling | Migrar ações estruturadas (`Decisao`) para tools formais com `@tool` e `llm.bind_tools(...)` | Planejado |
-| **`v0.4`** | Aula 04 — Planning + Desafio Ciclo 1 | Adicionar geração explícita de plano ordenado antes do loop, logs completos em `desafio-1/evidencias/` e relatório final | Planejado |
+| **`v0.3`** | Aula 03 — Tools & Function Calling | Tools formais (`StructuredTool` + Pydantic `args_schema`), `llm.bind_tools(...)`, `ToolMessage`, isolamento de estado por execução e integração com Planner de status vivo | Concluído |
+| **`v0.4`** | Aula 04 — Planning + Desafio Ciclo 1 | Fechamento da entrega em `desafio-1/` (`run_desafio1.py`, logs reais das Operações A/B/C, relatório final de 7 seções e tag `v0.4`) | Próxima etapa |
 
 ---
 
@@ -103,10 +103,39 @@ uv run python scripts/aula02_agent_loop.py --modo llm --tier fast --operacao A
 
 ---
 
-## Próximas Evoluções Planejadas (Aulas 03 e 04 → `v0.4`)
+---
 
-1. **`v0.3` (Aula 03 — Tools & Function Calling):**
-   - Expor `consultar_plano_de_contas` e `registrar_lancamento` como ferramentas LangChain (`@tool`) ligadas ao modelo com `llm.bind_tools(...)`, substituindo o `Decisao` manual pelo protocolo nativo de `tool_calls` + `ToolMessage`.
-2. **`v0.4` (Aula 04 — Planning e Execução + Entrega do Desafio 1):**
-   - Adicionar nó/etapa de **Planner** que gera uma lista ordenada estruturada de etapas antes do loop e registra no log (permitindo usar `tier="smart"` no planejamento e `tier="fast"` na execução!).
-   - Criar `desafio-1/run_desafio1.py`, gerar os logs reais em `desafio-1/evidencias/` (Operações A, B e C), completar `desafio-1/relatorio.md` e publicar a tag `v0.4`.
+## Versão `v0.3` — `AccountingAgent 0.3`: Function Calling Nativo no LangChain (Aula 03)
+
+### Conceitos aplicados
+- **Function Calling formal (Requisito 3 do Desafio 1):** em vez de simular ações via schema único (`Decisao`), cada ferramenta agora possui contrato próprio (`StructuredTool` + `args_schema` Pydantic) ligado ao modelo com `llm.bind_tools(tools)`.
+- **Protocolo nativo de mensagens (`AIMessage.tool_calls` ↔ `ToolMessage`):** o modelo emite `tool_calls` com `id`, `name` e `args`; o código executa e devolve o retorno (ou o erro previsível) como `ToolMessage(tool_call_id=...)`.
+- **Isolamento de estado por execução:** fábrica `criar_ferramentas_contabeis(estado, plano)` evita variáveis globais mutáveis entre execuções.
+- **Compatibilidade multi-provedor real:** `extrair_texto_mensagem()` trata tanto strings (OpenAI/OpenRouter) quanto listas de blocos (Anthropic Claude).
+- **Refinamentos aprendidos no teste ao vivo da `v0.2`:**
+  - Justificativa contábil instruída a citar os **nomes exatos das contas lançadas** (evitando termos imprecisos como "caixa" quando a conta é `Bancos conta movimento`).
+  - Atualização automática do status das etapas do plano (`[pendente]` → `[concluida]` / `[falhou]`) durante a execução.
+
+### Arquivos criados e alterados
+- `src/accounting_agent/tools/langchain_tools.py` — `ConsultaPlanoInput`, `RegistroLancamentoInput` e `criar_ferramentas_contabeis()`.
+- `src/accounting_agent/agents/tool_loop.py` — `PROMPT_TOOL_AGENT`, `extrair_texto_mensagem()` e `executar_agente_com_tools()` preservando todas as travas determinísticas (limite de iterações, `sem_progresso`, `erros_repetidos`, aprovação humana > R$ 10.000, orçamento de tokens, recusa de finalizar cedo e `falha_no_planejamento`).
+- `src/accounting_agent/agents/state.py` — campos `resposta_final` e `chamadas_ferramentas`, método `registrar_volta_tools()` e suporte a `sem_progresso` também para `tool_calls`.
+- `scripts/aula03_function_calling.py` — CLI para cenários offline (`--modo cenarios`) e execução real (`--modo llm --com-plano`).
+- `tests/test_tool_loop.py` — 9 testes unitários offline cobrindo Function Calling nativo, atualização de status do plano, blocos Anthropic e todos os critérios de parada.
+- `pyproject.toml`, `src/accounting_agent/__init__.py` (`0.3.0`) e `README.md` atualizados.
+
+### Como validar a `v0.3`
+```powershell
+uv run ruff check src tests scripts
+uv run pytest -v
+uv run python scripts/aula03_function_calling.py --modo cenarios
+uv run python scripts/aula03_function_calling.py --modo llm --com-plano --tier-planner smart --tier fast --operacao A
+```
+
+---
+
+## Próxima Evolução Planejada (`v0.4` — Entrega Final do Desafio do Ciclo 1)
+
+1. Criar `desafio-1/run_desafio1.py` executando `AccountingAgent 0.4` (Planner + Function Calling) com gravação automática de logs em `desafio-1/evidencias/`.
+2. Executar de verdade as Operações **A** (obrigatória), **B** e **C** (opcionais).
+3. Preencher completamente as 7 seções de `desafio-1/relatorio.md` e publicar a tag **`v0.4`**.
