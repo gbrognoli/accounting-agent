@@ -68,13 +68,25 @@ uv run python scripts/aula01_experimentos.py --tier fast --salvar
 uv run python scripts/aula01_experimentos.py --tier smart
 ```
 
+### Aula 02 — `AccountingAgent 0.2` (Agent Loop)
+```powershell
+# 1. Testar todos os 7 critérios de parada offline (sem custo de API)
+uv run python scripts/aula02_agent_loop.py --modo cenarios
+
+# 2. Executar o agente de verdade na Operação A (ou B, C ou texto livre)
+uv run python scripts/aula02_agent_loop.py --modo llm --tier fast --operacao A
+uv run python scripts/aula02_agent_loop.py --modo llm --tier smart --operacao A
+```
+
 ---
 
 ## Evolução por Versão
 
-- **`v0.1` (Aula 01):** Estrutura oficial do projeto, roteamento híbrido de LLMs via LangChain (`OpenRouter` + `Anthropic`), testes offline e script dos 3 experimentos.
-- **`v0.2` (Aula 02):** *(Próxima etapa)* `AccountingAgent 0.2` com `Estado`, `Agent Loop`, `verificar_parada`, aprovação humana, orçamento de tokens e testes dos cenários de parada.
-- **`v0.3` / `v0.4` (Aulas 03–04 / Desafio 1):** Function calling formal + Planning explícito + evidências completas em `desafio-1/`.
+Acompanhe o histórico detalhado de cada mudança e decisão arquitetural em [docs/evolucao-do-projeto.md](docs/evolucao-do-projeto.md).
+
+- **`v0.1` (Aula 01):** Estrutura oficial do projeto, roteamento híbrido de LLMs via LangChain (`OpenRouter` + `Anthropic`), testes offline e 3 experimentos reais.
+- **`v0.2` (Aula 02):** `AccountingAgent 0.2` com plano de contas por ferramenta, validação determinística de partidas dobradas, `Estado` com observabilidade de tokens/orçamento, `Agent Loop` com 7 critérios de parada e suíte completa de testes offline.
+- **`v0.3` / `v0.4` (Aulas 03–04 / Desafio 1):** Function calling formal (`@tool` + `bind_tools`) + Planning explícito + evidências completas em `desafio-1/`.
 
 ---
 
