@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -39,6 +40,13 @@ def normalizar_texto(texto: str) -> str:
     return sem_acento.lower().strip()
 
 
+def _extrair_tokens(texto_normalizado: str) -> list[str]:
+    """Extrai palavras/códigos limpos ignorando vírgulas, chaves e pontuação residual."""
+    if "*" in texto_normalizado:
+        return ["*"]
+    return re.findall(r"[a-z0-9]+(?:\.[a-z0-9]+)*", texto_normalizado)
+
+
 def _formatar_conta(conta: ContaContabil) -> str:
     return f"{conta.codigo} - {conta.nome} ({conta.grupo})"
 
@@ -54,30 +62,35 @@ def consultar_plano_de_contas(
     """
     catalogo = plano if plano is not None else PLANO_DE_CONTAS_DESAFIO_1
     termo_n = normalizar_texto(termo)
-    if not termo_n:
+    tokens = _extrair_tokens(termo_n)
+    if not tokens:
         raise ErroFerramenta("informe um termo de busca (ou 'todos' para listar o plano)")
 
-    if termo_n in _TERMOS_LISTAR_TUDO:
+    if termo_n in _TERMOS_LISTAR_TUDO or any(t in _TERMOS_LISTAR_TUDO for t in tokens):
         return "; ".join(_formatar_conta(c) for c in catalogo.values())
 
-    # 1. Busca direta por substring em código, nome ou grupo
+    termo_limpo = " ".join(tokens)
+
+    # 1. Busca direta por substring limpa em código, nome ou grupo
     achados = [
         _formatar_conta(c)
         for c in catalogo.values()
-        if termo_n in normalizar_texto(c.codigo)
-        or termo_n in normalizar_texto(c.nome)
-        or termo_n in normalizar_texto(c.grupo)
+        if termo_limpo in normalizar_texto(c.codigo)
+        or termo_limpo in normalizar_texto(c.nome)
+        or termo_limpo in normalizar_texto(c.grupo)
     ]
 
-    # 2. Fallback por palavras relevantes quando o modelo envia uma frase (ex.: "despesa aluguel")
+    # 2. Fallback por palavras relevantes (ex.: "aluguel, despesa, banco" ou "despesa de aluguel")
     if not achados:
-        palavras = [p for p in termo_n.split() if len(p) >= 3 and p not in _STOPWORDS]
+        palavras = [p for p in tokens if len(p) >= 3 and p not in _STOPWORDS]
         if palavras:
             achados = [
                 _formatar_conta(c)
                 for c in catalogo.values()
                 if any(
-                    p in normalizar_texto(c.nome) or p in normalizar_texto(c.grupo)
+                    p in normalizar_texto(c.codigo)
+                    or p in normalizar_texto(c.nome)
+                    or p in normalizar_texto(c.grupo)
                     for p in palavras
                 )
             ]

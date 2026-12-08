@@ -14,8 +14,8 @@ Classificar e registrar uma operação contábil em partidas dobradas (um débit
 utilizando exclusivamente contas obtidas pela consulta ao plano de contas.
 
 ### AÇÕES DISPONÍVEIS
-- `consultar_plano_de_contas`: informe `termo` para buscar contas pelo nome/grupo \
-(ou use `termo="todos"` para listar todas as contas disponíveis).
+- `consultar_plano_de_contas`: informe em `termo` uma única palavra-chave simples \
+(ex.: `"aluguel"`, `"bancos"` ou `"todos"` para listar todas as contas disponíveis).
 - `registrar_lancamento`: informe `debito`, `credito` (códigos exatos do plano), \
 `valor`, `historico` e `justificativa`.
 - `finalizar`: informe `resposta_final` com o resumo do lançamento já registrado.

@@ -63,6 +63,16 @@
   - `pyproject.toml` e `src/accounting_agent/__init__.py` atualizados para `0.2.0`.
   - `README.md` atualizado com instruções da Aula 02 e referência a este documento.
 
+### Aprendizado real de produção (hardening `v0.2.1`)
+- **O que aconteceu no 1º teste real com `openai/gpt-4o-mini` via OpenRouter:**
+  - Na Volta 1, o modelo enviou vários termos separados por vírgula (`"aluguel, despesa, caixa, banco, todos"`), e o `split()` simples mantinha as vírgulas grudadas nas palavras.
+  - Na Volta 2, o modelo se adaptou pela observação e tentou `"todos"`, mas o proxy devolveu pontuação JSON residual (`"todos}]},"`).
+  - **O que funcionou bem:** o Agent Loop **não travou nem alucinou** — aplicou `erros_repetidos` após 2 voltas (2.089 tokens rastreados).
+- **Correção aplicada (hardening + regressão):**
+  - `chart_of_accounts.py`: tokenização limpa via regex (`_extrair_tokens`) ignorando vírgulas e pontuação residual.
+  - `prompts.py`: instrução mais objetiva pedindo uma única palavra-chave simples em `termo`.
+  - `tests/test_ledger.py`: adicionados 2 testes de regressão reproduzindo exatamente as duas entradas reais que falharam.
+
 ### Como validar a `v0.2`
 ```powershell
 # 1. Rodar toda a suíte de testes unitários (offline, sem custo)

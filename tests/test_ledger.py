@@ -30,6 +30,18 @@ def test_consultar_plano_fallback_por_frase() -> None:
     assert "4.1.2" in resultado
 
 
+def test_consultar_plano_lida_com_termos_separados_por_virgula() -> None:
+    resultado = consultar_plano_de_contas("aluguel, despesa, caixa, banco")
+    assert "4.1.2" in resultado
+    assert "1.1.2" in resultado
+
+
+def test_consultar_plano_lida_com_pontuacao_residual_no_termo() -> None:
+    resultado = consultar_plano_de_contas("todos}]},")
+    assert "4.1.2" in resultado
+    assert "1.1.2" in resultado
+
+
 def test_consultar_plano_dispara_erro_quando_nao_encontra() -> None:
     with pytest.raises(ErroFerramenta, match="nenhuma conta encontrada"):
         consultar_plano_de_contas("criptomoedas")
